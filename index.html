@@ -433,17 +433,26 @@
     function moveNoButton() {
       escapeCount += 1;
 
-      const padding = 18;
-      const maxX = window.innerWidth - noBtn.offsetWidth - padding;
-      const maxY = window.innerHeight - noBtn.offsetHeight - padding;
+      const container = document.querySelector(".buttons");
 
-      noBtn.style.position = "fixed";
-      noBtn.style.left = Math.max(padding, Math.random() * maxX) + "px";
-      noBtn.style.top = Math.max(padding, Math.random() * maxY) + "px";
+      const padding = 8;
+
+      const maxX = container.clientWidth - noBtn.offsetWidth - padding;
+      const maxY = container.clientHeight - noBtn.offsetHeight - padding;
+
+      noBtn.style.position = "absolute";
+
+      noBtn.style.left =
+        padding + Math.random() * Math.max(0, maxX - padding) + "px";
+
+      noBtn.style.top =
+        padding + Math.random() * Math.max(0, maxY - padding) + "px";
+
       noBtn.style.transform = "none";
-      noBtn.style.zIndex = "999";
+      noBtn.style.zIndex = "10";
 
-      noBtn.textContent = noMessages[Math.min(escapeCount - 1, noMessages.length - 1)];
+      noBtn.textContent =
+        noMessages[Math.min(escapeCount - 1, noMessages.length - 1)];
 
       if (escapeCount >= 4) {
         realDecline.style.display = "inline-block";
