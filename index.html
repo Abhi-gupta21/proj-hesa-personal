@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#170f1d" />
+  <title>One question for you 💌</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <style>
+    :root{
+      --bg1:#120c16;
+      --bg2:#2a1425;
+      --card:rgba(255,255,255,.09);
+      --card-border:rgba(255,255,255,.16);
+      --text:#fff7fb;
+      --muted:#dbc9d3;
+      --pink:#ff6f91;
+      --pink2:#ff9fbb;
+      --soft:#f6d8e3;
+      --shadow:0 30px 80px rgba(0,0,0,.4);
+    }
+
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+
+    body{
+      margin:0;
+      min-height:100vh;
+      color:var(--text);
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(255,111,145,.18), transparent 26%),
+        radial-gradient(circle at 80% 20%, rgba(255,159,187,.12), transparent 28%),
+        linear-gradient(145deg,var(--bg1),var(--bg2));
+      overflow-x:hidden;
+    }
+
+    .noise{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      opacity:.04;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+
+    .page{
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      padding:28px 18px;
+    }
+
+    .card{
+      width:min(760px,100%);
+      padding:42px;
+      border-radius:32px;
+      border:1px solid var(--card-border);
+      background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.07));
+      backdrop-filter:blur(18px);
+      box-shadow:var(--shadow);
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .card::before{
+      content:"";
+      position:absolute;
+      width:260px;
+      height:260px;
+      border-radius:50%;
+      background:rgba(255,111,145,.12);
+      filter:blur(20px);
+      right:-90px;
+      top:-90px;
+    }
+
+    .eyebrow{
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      font-size:.76rem;
+      color:var(--pink2);
+      font-weight:800;
+      margin-bottom:14px;
+    }
+
+    h1{
+      font-size:clamp(2.2rem,7vw,4.6rem);
+      line-height:.98;
+      margin:0 0 22px;
+      letter-spacing:-.04em;
+    }
+
+    h2{
+      font-size:clamp(1.8rem,5vw,3rem);
+      margin:0 0 18px;
+    }
+
+    p{
+      color:var(--muted);
+      line-height:1.75;
+      font-size:1.05rem;
+    }
+
+    .lead{
+      max-width:620px;
+      margin:0 auto 28px;
+    }
+
+    .heart{
+      font-size:3.2rem;
+      display:inline-block;
+      margin-bottom:16px;
+      animation:pulse 1.5s ease-in-out infinite;
+      filter:drop-shadow(0 10px 18px rgba(255,111,145,.35));
+    }
+
+    @keyframes pulse{
+      0%,100%{transform:scale(1)}
+      50%{transform:scale(1.12)}
+    }
+
+    .question{
+      font-size:clamp(1.5rem,4vw,2.15rem);
+      font-weight:800;
+      margin:30px 0 26px;
+      color:#fff;
+    }
+
+    .buttons{
+      position:relative;
+      min-height:116px;
+      margin-top:8px;
+    }
+
+    button{
+      border:0;
+      font:inherit;
+      font-weight:800;
+      border-radius:999px;
+      padding:15px 28px;
+      cursor:pointer;
+      transition:.22s ease;
+    }
+
+    .yes{
+      position:absolute;
+      left:28%;
+      top:18px;
+      transform:translateX(-50%);
+      color:#23121b;
+      background:linear-gradient(135deg,#ffd4e0,#ff7ea0);
+      box-shadow:0 16px 32px rgba(255,111,145,.32);
+    }
+
+    .yes:hover{
+      transform:translateX(-50%) scale(1.08);
+    }
+
+    .no{
+      position:absolute;
+      left:72%;
+      top:18px;
+      transform:translateX(-50%);
+      color:#f6e8ef;
+      background:rgba(255,255,255,.1);
+      border:1px solid rgba(255,255,255,.16);
+    }
+
+    .real-decline{
+      display:none;
+      margin:8px auto 0;
+      background:none;
+      color:#c9b5bf;
+      text-decoration:underline;
+      font-size:.88rem;
+      font-weight:600;
+    }
+
+    .screen{
+      display:none;
+      position:relative;
+      z-index:2;
+    }
+
+    .screen.active{display:block}
+
+    .small{
+      font-size:.9rem;
+      color:#bfaab5;
+      margin-top:14px;
+    }
+
+    .open-letter{
+      margin-top:20px;
+      background:linear-gradient(135deg,#ffd4e0,#ff7ea0);
+      color:#28131d;
+      box-shadow:0 14px 28px rgba(255,111,145,.28);
+    }
+
+    .letter-wrap{
+      text-align:left;
+      background:#fffafc;
+      color:#2f2530;
+      border-radius:24px;
+      padding:30px;
+      box-shadow:0 18px 45px rgba(0,0,0,.2);
+      max-height:70vh;
+      overflow:auto;
+    }
+
+    .letter-wrap h2{
+      color:#2f2530;
+      font-family:Georgia,"Times New Roman",serif;
+    }
+
+    .letter-wrap p{
+      color:#4a3a45;
+      font-family:Georgia,"Times New Roman",serif;
+      font-size:1.04rem;
+      line-height:1.9;
+    }
+
+    .signature{
+      margin-top:28px;
+      font-size:1.15rem;
+      font-weight:700;
+      color:#2f2530;
+    }
+
+    .back-btn{
+      margin-top:22px;
+      background:rgba(255,255,255,.11);
+      color:white;
+      border:1px solid rgba(255,255,255,.15);
+    }
+
+    .confetti{
+      position:fixed;
+      top:-40px;
+      z-index:9999;
+      pointer-events:none;
+      animation:fall linear forwards;
+    }
+
+    @keyframes fall{
+      to{
+        transform:translateY(110vh) rotate(720deg);
+        opacity:.15;
+      }
+    }
+
+    @media(max-width:640px){
+      .card{padding:30px 20px;border-radius:26px}
+      .yes{left:26%}
+      .no{left:74%}
+      .letter-wrap{padding:22px}
+    }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+
+  <main class="page">
+    <section class="card">
+
+      <div id="askScreen" class="screen active">
+        <div class="eyebrow">I could've texted you, but...</div>
+        <div class="heart">❤️</div>
+        <h1>Helloooo Tingu!!! My tinguuu</h1>
+
+        <p class="lead">
+          "Apparently"
+          Some people stay a little special to you, even after life gets complicated.
+          You're one of those people for me.
+        </p>
+
+        <div class="question">Would you let me take you out on a date please tingu? 🌹</div>
+
+        <div class="buttons">
+          <button id="yesBtn" class="yes">Yes ❤️</button>
+          <button id="noBtn" class="no">No 🙄</button>
+        </div>
+
+        <button id="realDecline" class="real-decline">Okay seriously, no thanks</button>
+        <p class="small">No pressure. The dramatic website is the only dramatic part.</p>
+      </div>
+
+      <div id="yesScreen" class="screen">
+        <div class="heart">💗</div>
+        <div class="eyebrow">Best click on this website</div>
+        <h2>You said yes.</h2>
+        <p class="lead">
+          I’m very very happy about that, thank you so much for giving this annother shot. I’ll text you so we can figure out the details.
+          But before you go, there’s one more thing I wanted you to have.
+        </p>
+        <button id="openLetterBtn" class="open-letter">Open my letter 💌</button>
+        <p id="emailStatus" class="small"></p>
+      </div>
+
+      <div id="letterScreen" class="screen">
+        <div class="letter-wrap">
+          <h2>One more thing...</h2>
+
+          <p>If you're reading this, that means you said yes.</p>
+
+          <p>
+            And as happy as that makes me, there's something I wanted to say before we see each other.
+          </p>
+
+          <p>
+            I've thought a lot about us,  about the good memories and the bad ones, the things that went wrong,
+            and especially the ways I could have handled things differently. With time, it's become
+            easier for me to see some of my mistakes without trying to justify them. actually I neber really justified them but I guess I just didn't want to face them. I accept all the bad shit tht=at I did all the low effort communication and the lack of effort I put into our relationship. I accept that I was not the best partner I could have been, and for that, I'm truly sorry.
+          </p>
+
+          <p><strong>I'm sorry.</strong></p>
+
+          <p>
+            I'm sorry for the moments when my actions hurt you, for the times I could have listened better,
+            communicated better, or simply understood you better. I can't go back and change those moments,
+            and I don't want to pretend that a letter or a date can erase them. I was stuck in my own quarrel and my own life it ws really hard to stay here without you. I was not the best version of myself, and I know that caused pain and disappointment. Give me one more chance tingu I will make it up plesae I see an amazing future with you.
+          </p>
+
+          <p>
+            That's not why I made this.
+          </p>
+
+          <p>
+            I made this because despite everything that happened between us, a part of me still believes
+            that what we had was meaningful. And if we're going to see each other again, I don't want to
+            walk into it trying to recreate the past.
+          </p>
+
+          <p><strong>I'd rather start fresh.</strong></p>
+
+          <p>
+            Not pretending that nothing happened. Not making promises about where this has to go.
+            Not putting any expectations on you.
+          </p>
+
+          <p>
+            Just two people who once meant a lot to each other, meeting again with a little more perspective,
+            a little more maturity, and hopefully a better understanding of each other.
+          </p>
+
+          <p>
+            Maybe it's just one date. Maybe we laugh, talk for hours, and realize there's still something
+            between us. Maybe life has taken us in completely different directions.
+          </p>
+
+          <p>I don't know. And strangely, I'm okay with not knowing.</p>
+
+          <p>
+            All I'm asking for is the chance to sit across from you again, talk to you, make you laugh,
+            and get to know the person you are now, not just the person I remember.
+          </p>
+
+          <p>So thank you for saying yes.</p>
+
+          <p>
+            This time, I will do my best to be the person you deserve. I hope we can create new memories together, ones that are filled with understanding, respect, and maybe even a little bit of magic.
+          </p>
+
+          <div class="signature">— YOUR CHINGUYAA ❤️</div>
+        </div>
+
+        <button id="backBtn" class="back-btn">Back</button>
+      </div>
+
+      <div id="declineScreen" class="screen">
+        <div class="heart">🤍</div>
+        <h2>Fair enough.</h2>
+        <p class="lead">
+          Had to shoot my shot.
+          I hope this at least made you smile.
+        </p>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /*
+      EMAIL SETUP
+      -----------
+      1. Create an EmailJS account.
+      2. Connect your email service.
+      3. Create a template.
+      4. Replace the three values below.
+    */
+
+    const EMAILJS_PUBLIC_KEY = "I5VSSPjufN98opY7R";
+    const EMAILJS_SERVICE_ID = "service_1f06o0a";
+    const EMAILJS_TEMPLATE_ID = "template_lmz0i9b";
+
+    if (EMAILJS_PUBLIC_KEY == "I5VSSPjufN98opY7R") {
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    }
+
+    const askScreen = document.getElementById("askScreen");
+    const yesScreen = document.getElementById("yesScreen");
+    const letterScreen = document.getElementById("letterScreen");
+    const declineScreen = document.getElementById("declineScreen");
+
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const realDecline = document.getElementById("realDecline");
+    const openLetterBtn = document.getElementById("openLetterBtn");
+    const backBtn = document.getElementById("backBtn");
+    const emailStatus = document.getElementById("emailStatus");
+
+    let escapeCount = 0;
+
+    const noMessages = [
+      "Are you sure? 🤨",
+      "Think again",
+      "That button seems broken",
+      "Wrong choice 😭",
+      "You're persistent huh",
+      "Please say yes", 
+      "Okay okay 😂"
+    ];
+
+    function showScreen(screen) {
+      [askScreen, yesScreen, letterScreen, declineScreen]
+        .forEach(s => s.classList.remove("active"));
+      screen.classList.add("active");
+    }
+
+    function moveNoButton() {
+      escapeCount += 1;
+
+      const padding = 18;
+      const maxX = window.innerWidth - noBtn.offsetWidth - padding;
+      const maxY = window.innerHeight - noBtn.offsetHeight - padding;
+
+      noBtn.style.position = "fixed";
+      noBtn.style.left = Math.max(padding, Math.random() * maxX) + "px";
+      noBtn.style.top = Math.max(padding, Math.random() * maxY) + "px";
+      noBtn.style.transform = "none";
+      noBtn.style.zIndex = "999";
+
+      noBtn.textContent = noMessages[Math.min(escapeCount - 1, noMessages.length - 1)];
+
+      if (escapeCount >= 4) {
+        realDecline.style.display = "inline-block";
+      }
+    }
+
+    noBtn.addEventListener("mouseenter", moveNoButton);
+    noBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      moveNoButton();
+    });
+
+    realDecline.addEventListener("click", () => {
+      noBtn.style.display = "none";
+      showScreen(declineScreen);
+    });
+
+    yesBtn.addEventListener("click", async () => {
+      noBtn.style.display = "none";
+      showScreen(yesScreen);
+      launchConfetti();
+
+      
+
+      try {
+        await emailjs.send(
+          EMAILJS_SERVICE_ID,
+          EMAILJS_TEMPLATE_ID,
+          {
+            response: "She said YES ❤️",
+            accepted_at: new Date().toLocaleString(),
+            page: window.location.href
+          }
+        );
+
+        emailStatus.textContent = "Your response was saved 💌";
+      } catch (error) {
+          console.error("FULL EMAILJS ERROR:", error);
+          console.error("Status:", error?.status);
+          console.error("Text:", error?.text);
+
+          emailStatus.textContent =
+            `Email failed (${error?.status || "unknown"}): ${error?.text || "Unknown error"}`;
+        }
+    });
+
+    openLetterBtn.addEventListener("click", () => {
+      showScreen(letterScreen);
+    });
+
+    backBtn.addEventListener("click", () => {
+      showScreen(yesScreen);
+    });
+
+    function launchConfetti() {
+      const pieces = ["❤️","💗","🌹","✨","💕","🥳"];
+
+      for (let i = 0; i < 60; i++) {
+        const el = document.createElement("div");
+        el.className = "confetti";
+        el.textContent = pieces[Math.floor(Math.random() * pieces.length)];
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.fontSize = (18 + Math.random() * 18) + "px";
+        el.style.animationDuration = (2.8 + Math.random() * 2.8) + "s";
+        el.style.animationDelay = (Math.random() * 1.2) + "s";
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 6500);
+      }
+    }
+  </script>
+</body>
+</html>
